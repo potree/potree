@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="description" content="Potree Raycasting Performance Comparison">
+	<meta name="author" content="">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+	<title>Potree - Raycasting Performance Comparison</title>
+
+	<link rel="stylesheet" type="text/css" href="../build/potree/potree.css">
+
+	<style>
+		html, body {
+			margin: 0;
+			padding: 0;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: #ffffff;
+		}
+		.panel {
+			position: absolute;
+			top: 16px;
+			width: 330px;
+			max-height: calc(100vh - 32px);
+			overflow-y: auto;
+			background: rgba(255, 255, 255, 0.94);
+			color: #1f2328;
+			border: 1px solid rgba(31, 35, 40, 0.14);
+			border-radius: 10px;
+			padding: 16px;
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+			font-size: 13px;
+			z-index: 1000;
+			box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+			backdrop-filter: blur(8px);
+		}
+		#benchmark_panel {
+			left: 16px;
+		}
+		#results_panel {
+			right: 16px;
+		}
+		.panel h2 {
+			margin: 0 0 6px 0;
+			font-size: 15px;
+			font-weight: 700;
+			color: #111827;
+		}
+		.panel .subtitle {
+			margin: 0 0 12px 0;
+			font-size: 12px;
+			color: #57606a;
+			line-height: 1.4;
+		}
+		.panel code {
+			background: rgba(175, 184, 193, 0.22);
+			padding: 1px 4px;
+			border-radius: 4px;
+			font-size: 11px;
+		}
+		.status-badge {
+			display: inline-block;
+			padding: 4px 8px;
+			border-radius: 4px;
+			font-size: 11px;
+			font-weight: 600;
+			margin-bottom: 12px;
+			background: #fff8c5;
+			color: #9a6700;
+			border: 1px solid rgba(154, 103, 0, 0.2);
+		}
+		.status-badge.ready {
+			background: #dafbe1;
+			color: #1a7f37;
+			border-color: rgba(26, 127, 55, 0.2);
+		}
+		.status-badge.running {
+			background: #ddf4ff;
+			color: #0969da;
+			border-color: rgba(9, 105, 218, 0.2);
+		}
+		.status-badge.error {
+			background: #ffebe9;
+			color: #cf222e;
+			border-color: rgba(207, 34, 46, 0.2);
+		}
+		.form-group {
+			margin-bottom: 10px;
+		}
+		.form-group label {
+			display: block;
+			margin-bottom: 4px;
+			font-weight: 600;
+			font-size: 12px;
+			color: #24292f;
+		}
+		.form-group input[type="number"],
+		.form-group select {
+			width: 100%;
+			box-sizing: border-box;
+			padding: 7px 10px;
+			border-radius: 6px;
+			border: 1px solid #d0d7de;
+			background: #ffffff;
+			color: #1f2328;
+			font-size: 13px;
+		}
+		.inline-row {
+			display: flex;
+			gap: 8px;
+			align-items: center;
+		}
+		.inline-row select {
+			flex: 1;
+		}
+		.seed-btn {
+			padding: 7px 10px;
+			border-radius: 6px;
+			border: 1px solid #d0d7de;
+			background: #f6f8fa;
+			color: #24292f;
+			font-size: 12px;
+			font-weight: 600;
+			cursor: pointer;
+			white-space: nowrap;
+		}
+		.seed-btn:hover:not(:disabled) {
+			background: #eaeef2;
+		}
+		.seed-btn:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+		.validation-msg {
+			color: #cf222e;
+			font-size: 11px;
+			margin-top: 4px;
+			display: none;
+		}
+		.btn-row {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+			margin-top: 12px;
+			margin-bottom: 12px;
+		}
+		.bench-btn {
+			width: 100%;
+			padding: 9px 12px;
+			border: none;
+			border-radius: 6px;
+			font-size: 13px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: opacity 0.15s, background 0.15s;
+		}
+		.bench-btn:disabled {
+			opacity: 0.45;
+			cursor: not-allowed;
+		}
+		.btn-normal {
+			background: #e8590c;
+			color: #ffffff;
+		}
+		.btn-normal:hover:not(:disabled) {
+			background: #d9480f;
+		}
+		.btn-optimized {
+			background: #099268;
+			color: #ffffff;
+		}
+		.btn-optimized:hover:not(:disabled) {
+			background: #087f5b;
+		}
+		.btn-both {
+			background: #1f6feb;
+			color: #ffffff;
+		}
+		.btn-both:hover:not(:disabled) {
+			background: #1158c7;
+		}
+		.btn-reset-all {
+			background: #f6f8fa;
+			color: #24292f;
+			border: 1px solid #d0d7de;
+		}
+		.btn-reset-all:hover:not(:disabled) {
+			background: #eaeef2;
+		}
+		.card-header {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 8px;
+		}
+		.card-header h3 {
+			margin: 0 !important;
+		}
+		.card-reset-btn {
+			padding: 2px 7px;
+			font-size: 11px;
+			font-weight: 600;
+			border-radius: 4px;
+			border: 1px solid #d0d7de;
+			background: #ffffff;
+			color: #57606a;
+			cursor: pointer;
+		}
+		.card-reset-btn:hover:not(:disabled) {
+			background: #eaeef2;
+			color: #1f2328;
+		}
+		.card-reset-btn:disabled {
+			opacity: 0.45;
+			cursor: not-allowed;
+		}
+		.visual-toggles {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 6px 10px;
+			margin-bottom: 12px;
+			padding: 8px 10px;
+			background: #f6f8fa;
+			border: 1px solid #d8dee4;
+			border-radius: 6px;
+			font-size: 12px;
+		}
+		.visual-toggles label {
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+			cursor: pointer;
+			color: #24292f;
+		}
+		.swatch {
+			display: inline-block;
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+		}
+		.swatch-wire {
+			display: inline-block;
+			width: 8px;
+			height: 8px;
+			border: 2px solid #e8590c;
+			transform: rotate(45deg);
+		}
+		.result-card {
+			background: #f6f8fa;
+			border: 1px solid #d8dee4;
+			border-radius: 8px;
+			padding: 10px 12px;
+			margin-bottom: 10px;
+		}
+		.result-card:last-child {
+			margin-bottom: 0;
+		}
+		.result-card h3 {
+			margin: 0 0 8px 0;
+			font-size: 11px;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+			color: #57606a;
+		}
+		.metric-row {
+			display: flex;
+			justify-content: space-between;
+			margin-bottom: 4px;
+			font-size: 12px;
+		}
+		.metric-row:last-child {
+			margin-bottom: 0;
+		}
+		.metric-val {
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			color: #1f2328;
+		}
+		.metric-val.highlight {
+			color: #1a7f37;
+		}
+	</style>
+
+	<script type="importmap">
+		{
+			"imports": {
+				"three": "../libs/three.js/build/three.module.js",
+				"three-pointcloud-raycast": "https://esm.sh/three-pointcloud-raycast@1.0.0?external=three"
+			}
+		}
+	</script>
+</head>
+
+<body>
+	<script src="../libs/jquery/jquery-3.1.1.min.js"></script>
+	<script src="../libs/other/BinaryHeap.js"></script>
+	<script src="../libs/tween/tween.min.js"></script>
+	<script src="../libs/d3/d3.js"></script>
+	<script src="../libs/proj4/proj4.js"></script>
+	<script src="../libs/i18next/i18next.js"></script>
+	<script src="../build/potree/potree.js"></script>
+	<script src="../libs/plasio/js/laslaz.js"></script>
+
+	<div class="potree_container" style="position: absolute; width: 100%; height: 100%; left: 0px; top: 0px;">
+		<div id="potree_render_area" style="background-color: #ffffff;"></div>
+	</div>
+
+	<div id="benchmark_panel" class="panel">
+		<h2>Raycasting Performance</h2>
+		<p class="subtitle">Compare <code>THREE.Raycaster</code> vs <code>three-pointcloud-raycast</code> with identical random rays.</p>
+
+		<div id="status_badge" class="status-badge">Loading point cloud...</div>
+
+		<div class="form-group">
+			<label for="cloud_select">Point Cloud</label>
+			<select id="cloud_select">
+				<option value="lion" selected>Lion Takanawa (3D Statue)</option>
+				<option value="vol_total">Sorvilier (vol_total Terrain)</option>
+			</select>
+		</div>
+
+		<div class="form-group">
+			<label for="pattern_select">Ray Pattern (Seed <span id="seed_label">#42</span>)</label>
+			<div class="inline-row">
+				<select id="pattern_select">
+					<option value="burst360" selected>360° Burst from 1 Center Point</option>
+					<option value="shell360">360° Surrounding Shell Inward</option>
+				</select>
+				<button id="btn_reseed" class="seed-btn" title="Generate a new random ray distribution">Randomize</button>
+			</div>
+		</div>
+
+		<div class="form-group">
+			<label for="iteration_input">Iteration Count (rays per sample)</label>
+			<input type="number" id="iteration_input" value="1000" min="1" step="1">
+			<div id="iteration_error" class="validation-msg">Please enter a positive integer (&ge; 1).</div>
+		</div>
+
+		<div class="btn-row">
+			<button id="btn_run_both" class="bench-btn btn-both" disabled>Run Both Methods (Alternating)</button>
+			<button id="btn_normal" class="bench-btn btn-normal" disabled>Raycast with Normal Method</button>
+			<button id="btn_optimized" class="bench-btn btn-optimized" disabled>Raycast with Optimized Method</button>
+			<button id="btn_reset_all" class="bench-btn btn-reset-all" disabled>Reset All Results</button>
+		</div>
+
+		<div class="visual-toggles" style="margin-bottom: 0;">
+			<label><input type="checkbox" id="vis_normal" checked> <span class="swatch-wire"></span> Normal (Cage)</label>
+			<label><input type="checkbox" id="vis_optimized" checked> <span class="swatch" style="background:#099268;"></span> Optimized (Core)</label>
+			<label><input type="checkbox" id="vis_rays" checked> Ray Lines</label>
+			<label><input type="checkbox" id="vis_bbox" checked> Probe &amp; Box</label>
+		</div>
+	</div>
+
+	<div id="results_panel" class="panel">
+		<h2>Benchmark Results</h2>
+		<p class="subtitle">Median timing across 3 runs (warm-up and first call excluded; <code>three-pointcloud-raycast</code> builds per-node BVHs lazily on demand).</p>
+
+		<div class="result-card">
+			<div class="card-header">
+				<h3>Normal Method (THREE.Raycaster)</h3>
+				<button id="btn_reset_normal" class="card-reset-btn" disabled>Reset</button>
+			</div>
+			<div class="metric-row"><span>Median Total Time:</span><span id="normal_total" class="metric-val">-</span></div>
+			<div class="metric-row"><span>Avg Time / Ray:</span><span id="normal_avg" class="metric-val">-</span></div>
+			<div class="metric-row"><span>Successful Hits:</span><span id="normal_hits" class="metric-val">-</span></div>
+		</div>
+
+		<div class="result-card">
+			<div class="card-header">
+				<h3>Optimized Method (three-pointcloud-raycast)</h3>
+				<button id="btn_reset_optimized" class="card-reset-btn" disabled>Reset</button>
+			</div>
+			<div class="metric-row" title="Time for first intersectObject() call (top-level index + lazy BVH for touched nodes)"><span>First Call / Init Time:</span><span id="opt_bvh" class="metric-val">-</span></div>
+			<div class="metric-row"><span>Median Total Time:</span><span id="opt_total" class="metric-val">-</span></div>
+			<div class="metric-row"><span>Avg Time / Ray:</span><span id="opt_avg" class="metric-val">-</span></div>
+			<div class="metric-row"><span>Successful Hits:</span><span id="opt_hits" class="metric-val">-</span></div>
+		</div>
+
+		<div class="result-card">
+			<h3>Comparison &amp; Accuracy</h3>
+			<div class="metric-row"><span>Improvement:</span><span id="comp_improvement" class="metric-val highlight">-</span></div>
+			<div class="metric-row"><span>Speedup:</span><span id="comp_speedup" class="metric-val highlight">-</span></div>
+			<div class="metric-row"><span>Max Distance Diff:</span><span id="comp_max_dist" class="metric-val">-</span></div>
+			<div class="metric-row"><span>Max Position Diff:</span><span id="comp_max_pos" class="metric-val">-</span></div>
+			<div class="metric-row"><span>Accuracy Check:</span><span id="comp_accuracy" class="metric-val">-</span></div>
+		</div>
+	</div>
+
+	<script type="module">
+		import * as THREE from "three";
+		import { RaycastPointCloud } from "three-pointcloud-raycast";
+
+		const SAMPLES = 3;
+		const WARMUP_RAYS = 20;
+		const MAX_VIS_MARKERS = 140;
+		const MAX_VIS_RAYS = 90;
+
+		const CLOUD_PRESETS = {
+			lion: {
+				url: "../pointclouds/lion_takanawa/cloud.js",
+				name: "lion",
+				threshold: 0.08,
+				burstOffset: new THREE.Vector3(0, 0, 0),
+				setupView: () => {
+					viewer.fitToScreen();
+				}
+			},
+			vol_total: {
+				url: "../pointclouds/vol_total/cloud.js",
+				name: "sigeom.sa",
+				threshold: 0.8,
+				burstOffset: new THREE.Vector3(0, 0, 15),
+				setupView: (scene) => {
+					scene.view.position.set(590030, 231767, 1007);
+					scene.view.lookAt(new THREE.Vector3(589844, 231376, 710));
+				}
+			}
+		};
+
+		const elStatus = document.getElementById("status_badge");
+		const elCloudSelect = document.getElementById("cloud_select");
+		const elPatternSelect = document.getElementById("pattern_select");
+		const elSeedLabel = document.getElementById("seed_label");
+		const btnReseed = document.getElementById("btn_reseed");
+		const elInput = document.getElementById("iteration_input");
+		const elError = document.getElementById("iteration_error");
+		const btnRunBoth = document.getElementById("btn_run_both");
+		const btnNormal = document.getElementById("btn_normal");
+		const btnOptimized = document.getElementById("btn_optimized");
+		const btnResetAll = document.getElementById("btn_reset_all");
+		const btnResetNormal = document.getElementById("btn_reset_normal");
+		const btnResetOptimized = document.getElementById("btn_reset_optimized");
+
+		const chkVisNormal = document.getElementById("vis_normal");
+		const chkVisOptimized = document.getElementById("vis_optimized");
+		const chkVisRays = document.getElementById("vis_rays");
+		const chkVisBbox = document.getElementById("vis_bbox");
+
+		const elNormalTotal = document.getElementById("normal_total");
+		const elNormalAvg = document.getElementById("normal_avg");
+		const elNormalHits = document.getElementById("normal_hits");
+
+		const elOptBvh = document.getElementById("opt_bvh");
+		const elOptTotal = document.getElementById("opt_total");
+		const elOptAvg = document.getElementById("opt_avg");
+		const elOptHits = document.getElementById("opt_hits");
+
+		const elCompImprovement = document.getElementById("comp_improvement");
+		const elCompSpeedup = document.getElementById("comp_speedup");
+		const elCompMaxDist = document.getElementById("comp_max_dist");
+		const elCompMaxPos = document.getElementById("comp_max_pos");
+		const elCompAccuracy = document.getElementById("comp_accuracy");
+
+		let activePointCloud = null;
+		let activePresetKey = "lion";
+		let currentSeed = 42;
+		let isRunning = false;
+		let isReady = false;
+		let loadGeneration = 0;
+
+		// Initialize raycasters once
+		const normalRaycaster = new THREE.Raycaster();
+		const optimizedRaycaster = new RaycastPointCloud();
+
+		let firstCallMeasured = false;
+		let firstCallInitTimeMs = null;
+
+		let lastNormalMedian = null;
+		let lastOptMedian = null;
+		let lastNormalResults = null;
+		let lastOptResults = null;
+		let lastNormalStateSig = "";
+		let lastOptStateSig = "";
+		let lastNormalRayKey = "";
+		let lastOptRayKey = "";
+		let cachedRays = null;
+		let cachedRayCount = 0;
+		let cachedRayKey = "";
+
+		let normalVisGroup = null;
+		let optVisGroup = null;
+		let guideGroup = null;
+
+		// Initialize Potree Viewer cleanly (no sidebar, no map, white background)
+		window.viewer = new Potree.Viewer(document.getElementById("potree_render_area"));
+		viewer.setEDLEnabled(true);
+		viewer.setFOV(60);
+		viewer.setPointBudget(1_000_000);
+		viewer.setBackground("white");
+
+		function disposeGroup(group) {
+			if (!group) return;
+			viewer.scene.scene.remove(group);
+			group.traverse((obj) => {
+				if (obj.geometry) obj.geometry.dispose();
+				if (obj.material) {
+					if (Array.isArray(obj.material)) {
+						obj.material.forEach((m) => m.dispose());
+					} else {
+						obj.material.dispose();
+					}
+				}
+			});
+		}
+
+		function resetComparisonDisplay() {
+			elCompImprovement.textContent = "-";
+			elCompSpeedup.textContent = "-";
+			elCompMaxDist.textContent = "-";
+			elCompMaxPos.textContent = "-";
+			elCompAccuracy.textContent = "-";
+			elCompAccuracy.className = "metric-val";
+		}
+
+		function resetNormalResults() {
+			disposeGroup(normalVisGroup);
+			normalVisGroup = null;
+			lastNormalMedian = null;
+			lastNormalResults = null;
+			lastNormalStateSig = "";
+			lastNormalRayKey = "";
+			elNormalTotal.textContent = "-";
+			elNormalAvg.textContent = "-";
+			elNormalHits.textContent = "-";
+			resetComparisonDisplay();
+			updateButtonStates();
+		}
+
+		function resetOptimizedResults(resetInit = false) {
+			disposeGroup(optVisGroup);
+			optVisGroup = null;
+			lastOptMedian = null;
+			lastOptResults = null;
+			lastOptStateSig = "";
+			lastOptRayKey = "";
+			if (resetInit) {
+				firstCallMeasured = false;
+				firstCallInitTimeMs = null;
+			}
+			elOptBvh.textContent = "-";
+			elOptTotal.textContent = "-";
+			elOptAvg.textContent = "-";
+			elOptHits.textContent = "-";
+			resetComparisonDisplay();
+			updateButtonStates();
+		}
+
+		function clearBenchmarkState(resetInit = false) {
+			cachedRays = null;
+			cachedRayCount = 0;
+			cachedRayKey = "";
+			resetNormalResults();
+			resetOptimizedResults(resetInit);
+		}
+
+		function getVisibleNodesSignature() {
+			if (!activePointCloud || !activePointCloud.visibleNodes) return "";
+			return activePointCloud.visibleNodes
+				.map((n) => n.name)
+				.sort()
+				.join(",");
+		}
+
+		function getTargetWorldBox() {
+			const localBox =
+				(activePointCloud.pcoGeometry && activePointCloud.pcoGeometry.tightBoundingBox) ||
+				activePointCloud.boundingBox;
+			return localBox.clone().applyMatrix4(activePointCloud.matrixWorld);
+		}
+
+		function getBurstOrigin() {
+			const box = getTargetWorldBox();
+			const center = new THREE.Vector3();
+			box.getCenter(center);
+			const preset = CLOUD_PRESETS[activePresetKey];
+			if (preset && preset.burstOffset) {
+				center.add(preset.burstOffset);
+			}
+			return center;
+		}
+
+		function buildGuideVisuals() {
+			disposeGroup(guideGroup);
+			guideGroup = new THREE.Group();
+
+			const worldBox = getTargetWorldBox();
+			const diag = worldBox.getSize(new THREE.Vector3()).length();
+
+			const boxHelper = new THREE.Box3Helper(worldBox, 0x3b5bdb);
+			guideGroup.add(boxHelper);
+
+			if (elPatternSelect.value === "burst360") {
+				const probePos = getBurstOrigin();
+				const probeGeo = new THREE.SphereGeometry(Math.max(diag * 0.02, 0.04), 16, 16);
+				const probeMat = new THREE.MeshBasicMaterial({ color: 0x4c6ef5 });
+				const probeMesh = new THREE.Mesh(probeGeo, probeMat);
+				probeMesh.position.copy(probePos);
+				guideGroup.add(probeMesh);
+			}
+
+			guideGroup.visible = chkVisBbox.checked;
+			viewer.scene.scene.add(guideGroup);
+		}
+
+		function loadCloudPreset(key) {
+			const preset = CLOUD_PRESETS[key];
+			if (!preset) return;
+
+			activePresetKey = key;
+			activePointCloud = null;
+			isReady = false;
+			updateButtonStates();
+			clearBenchmarkState(true);
+			disposeGroup(guideGroup);
+			guideGroup = null;
+			setStatus("Loading point cloud...", "");
+
+			const myGen = ++loadGeneration;
+			const scene = new Potree.Scene();
+			viewer.setScene(scene);
+
+			normalRaycaster.params.Points.threshold = preset.threshold;
+			optimizedRaycaster.params.Points.threshold = preset.threshold;
+
+			Potree.loadPointCloud(preset.url, preset.name, (e) => {
+				if (myGen !== loadGeneration) return;
+
+				activePointCloud = e.pointcloud;
+				scene.addPointCloud(activePointCloud);
+
+				const material = activePointCloud.material;
+				material.size = 1;
+				material.pointSizeType = Potree.PointSizeType.ADAPTIVE;
+
+				preset.setupView(scene);
+				waitForPointCloudReady(myGen);
+			});
+		}
+
+		function waitForPointCloudReady(gen) {
+			let stableFrames = 0;
+			let lastSig = "";
+			const checkReady = () => {
+				if (gen !== loadGeneration) return;
+				const nodesLoading = typeof Potree.numNodesLoading === "number" ? Potree.numNodesLoading : 0;
+				const hasVisible =
+					activePointCloud &&
+					activePointCloud.visibleNodes &&
+					activePointCloud.visibleNodes.length > 0;
+
+				if (hasVisible && nodesLoading === 0) {
+					const sig = getVisibleNodesSignature();
+					if (sig === lastSig) {
+						stableFrames++;
+					} else {
+						lastSig = sig;
+						stableFrames = 0;
+					}
+					if (stableFrames >= 15) {
+						isReady = true;
+						buildGuideVisuals();
+						setStatus("Ready (" + activePointCloud.visibleNodes.length + " nodes stabilized)", "ready");
+						updateButtonStates();
+						return;
+					}
+				} else {
+					stableFrames = 0;
+					lastSig = "";
+				}
+				requestAnimationFrame(checkReady);
+			};
+			requestAnimationFrame(checkReady);
+		}
+
+		function setStatus(text, type = "") {
+			elStatus.textContent = text;
+			elStatus.className = "status-badge" + (type ? " " + type : "");
+		}
+
+		function getValidatedIterations() {
+			const raw = elInput.value.trim();
+			if (!/^\d+$/.test(raw)) {
+				elError.style.display = "block";
+				return null;
+			}
+			const num = Number(raw);
+			if (!Number.isSafeInteger(num) || num < 1) {
+				elError.style.display = "block";
+				return null;
+			}
+			elError.style.display = "none";
+			return num;
+		}
+
+		elCloudSelect.addEventListener("change", () => {
+			if (!isRunning) {
+				loadCloudPreset(elCloudSelect.value);
+			}
+		});
+
+		elPatternSelect.addEventListener("change", () => {
+			if (!isRunning && isReady) {
+				clearBenchmarkState(false);
+				buildGuideVisuals();
+			}
+		});
+
+		btnReseed.addEventListener("click", () => {
+			if (isRunning) return;
+			currentSeed = Math.floor(Math.random() * 900000) + 100000;
+			elSeedLabel.textContent = "#" + currentSeed;
+			clearBenchmarkState(false);
+		});
+
+		elInput.addEventListener("input", () => {
+			getValidatedIterations();
+			updateButtonStates();
+		});
+
+		function applyVisualVisibility() {
+			if (normalVisGroup) {
+				normalVisGroup.visible = chkVisNormal.checked;
+				const lines = normalVisGroup.getObjectByName("ray_lines");
+				if (lines) lines.visible = chkVisRays.checked;
+			}
+			if (optVisGroup) {
+				optVisGroup.visible = chkVisOptimized.checked;
+				const lines = optVisGroup.getObjectByName("ray_lines");
+				if (lines) lines.visible = chkVisRays.checked;
+			}
+			if (guideGroup) {
+				guideGroup.visible = chkVisBbox.checked;
+			}
+		}
+
+		[chkVisNormal, chkVisOptimized, chkVisRays, chkVisBbox].forEach((chk) => {
+			chk.addEventListener("change", applyVisualVisibility);
+		});
+
+		function updateButtonStates() {
+			const valid = getValidatedIterations() !== null;
+			const enabled = isReady && !isRunning && valid;
+			btnRunBoth.disabled = !enabled;
+			btnNormal.disabled = !enabled;
+			btnOptimized.disabled = !enabled;
+			btnResetNormal.disabled = isRunning || lastNormalMedian === null;
+			btnResetOptimized.disabled = isRunning || lastOptMedian === null;
+			btnResetAll.disabled = isRunning || (lastNormalMedian === null && lastOptMedian === null);
+			elCloudSelect.disabled = isRunning;
+			elPatternSelect.disabled = isRunning;
+			btnReseed.disabled = isRunning;
+			elInput.disabled = isRunning;
+		}
+
+		btnResetNormal.addEventListener("click", () => {
+			if (!isRunning) resetNormalResults();
+		});
+
+		btnResetOptimized.addEventListener("click", () => {
+			if (!isRunning) resetOptimizedResults(false);
+		});
+
+		btnResetAll.addEventListener("click", () => {
+			if (!isRunning) {
+				resetNormalResults();
+				resetOptimizedResults(false);
+			}
+		});
+
+		// Deterministic PRNG (Mulberry32)
+		function createSeededRandom(seed) {
+			let a = seed >>> 0;
+			return function () {
+				a |= 0;
+				a = (a + 0x6d2b79f5) | 0;
+				let t = Math.imul(a ^ (a >>> 15), 1 | a);
+				t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+				return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+			};
+		}
+
+		function getDeterministicRays(count) {
+			const pattern = elPatternSelect.value;
+			const key = activePresetKey + ":" + pattern + ":" + currentSeed;
+			if (cachedRays && cachedRayCount === count && cachedRayKey === key) {
+				return cachedRays;
+			}
+
+			const rand = createSeededRandom(currentSeed);
+			const box = getTargetWorldBox();
+			const center = new THREE.Vector3();
+			const size = new THREE.Vector3();
+			box.getCenter(center);
+			box.getSize(size);
+			const diag = size.length();
+
+			const rays = new Array(count);
+
+			if (pattern === "burst360") {
+				const burstOrigin = getBurstOrigin();
+				for (let i = 0; i < count; i++) {
+					const z = 2 * rand() - 1;
+					const theta = 2 * Math.PI * rand();
+					const rXY = Math.sqrt(Math.max(0, 1 - z * z));
+					const direction = new THREE.Vector3(
+						rXY * Math.cos(theta),
+						rXY * Math.sin(theta),
+						z
+					).normalize();
+					rays[i] = { origin: burstOrigin.clone(), direction };
+				}
+			} else {
+				const shellRadius = diag * 0.7;
+				for (let i = 0; i < count; i++) {
+					const z = 2 * rand() - 1;
+					const theta = 2 * Math.PI * rand();
+					const rXY = Math.sqrt(Math.max(0, 1 - z * z));
+					const origin = new THREE.Vector3(
+						center.x + shellRadius * rXY * Math.cos(theta),
+						center.y + shellRadius * rXY * Math.sin(theta),
+						center.z + shellRadius * z
+					);
+					const target = new THREE.Vector3(
+						center.x + (rand() - 0.5) * size.x * 0.85,
+						center.y + (rand() - 0.5) * size.y * 0.85,
+						center.z + (rand() - 0.5) * size.z * 0.85
+					);
+					const direction = target.sub(origin).normalize();
+					rays[i] = { origin, direction };
+				}
+			}
+
+			cachedRays = rays;
+			cachedRayCount = count;
+			cachedRayKey = key;
+			return rays;
+		}
+
+		function median(values) {
+			const sorted = [...values].sort((a, b) => a - b);
+			const mid = Math.floor(sorted.length / 2);
+			return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+		}
+
+		function warmupRaycaster(raycaster, rays, warmupCount) {
+			const warmLen = Math.min(warmupCount, rays.length);
+			if (warmLen <= 0) return;
+			const step = Math.max(1, Math.floor(rays.length / warmLen));
+			let tested = 0;
+			for (let i = 0; i < rays.length && tested < warmLen; i += step) {
+				raycaster.set(rays[i].origin, rays[i].direction);
+				raycaster.intersectObject(activePointCloud, true);
+				tested++;
+			}
+		}
+
+		function measureSingleSample(raycaster, rays) {
+			let hitCount = 0;
+			const t0 = performance.now();
+			for (let i = 0; i < rays.length; i++) {
+				raycaster.set(rays[i].origin, rays[i].direction);
+				const hits = raycaster.intersectObject(activePointCloud, true);
+				if (hits.length > 0) hitCount++;
+			}
+			const t1 = performance.now();
+			return { elapsedMs: t1 - t0, hitCount };
+		}
+
+		function collectNormalizedResults(raycaster, rays) {
+			const results = new Array(rays.length);
+			for (let i = 0; i < rays.length; i++) {
+				raycaster.set(rays[i].origin, rays[i].direction);
+				const hits = raycaster.intersectObject(activePointCloud, true);
+				if (!hits || hits.length === 0) {
+					results[i] = null;
+					continue;
+				}
+				let nearest = hits[0];
+				for (let j = 1; j < hits.length; j++) {
+					if (hits[j].distance < nearest.distance) {
+						nearest = hits[j];
+					}
+				}
+				results[i] = {
+					count: hits.length,
+					distance: nearest.distance,
+					point: nearest.point.clone()
+				};
+			}
+			return results;
+		}
+
+		function runSingleMethodBenchmark(raycaster, rays, warmupCount) {
+			warmupRaycaster(raycaster, rays, warmupCount);
+
+			const sampleTimes = [];
+			let lastHits = 0;
+			for (let s = 0; s < SAMPLES; s++) {
+				const sample = measureSingleSample(raycaster, rays);
+				sampleTimes.push(sample.elapsedMs);
+				lastHits = sample.hitCount;
+			}
+
+			// Collect results outside the timed loop for validation and visualization
+			const results = collectNormalizedResults(raycaster, rays);
+
+			return {
+				medianMs: median(sampleTimes),
+				hitCount: lastHits,
+				results
+			};
+		}
+
+		function measureOptimizedFirstCallIfNeeded(rays) {
+			if (!firstCallMeasured && rays.length > 0) {
+				const tInit0 = performance.now();
+				optimizedRaycaster.set(rays[0].origin, rays[0].direction);
+				optimizedRaycaster.intersectObject(activePointCloud, true);
+				const tInit1 = performance.now();
+				firstCallInitTimeMs = tInit1 - tInit0;
+				firstCallMeasured = true;
+			}
+			elOptBvh.textContent = firstCallInitTimeMs !== null ? firstCallInitTimeMs.toFixed(2) + " ms" : "-";
+		}
+
+		function withFrozenViewer(taskFn) {
+			const prevFreeze = typeof viewer.getFreeze === "function" ? viewer.getFreeze() : false;
+			const prevControlsEnabled = viewer.controls ? viewer.controls.enabled : true;
+
+			if (typeof viewer.setFreeze === "function") {
+				viewer.setFreeze(true);
+			}
+			if (viewer.controls) {
+				viewer.controls.enabled = false;
+			}
+			if (activePointCloud) {
+				activePointCloud.updateMatrixWorld(true);
+			}
+
+			try {
+				return taskFn();
+			} finally {
+				if (typeof viewer.setFreeze === "function") {
+					viewer.setFreeze(prevFreeze);
+				}
+				if (viewer.controls) {
+					viewer.controls.enabled = prevControlsEnabled;
+				}
+			}
+		}
+
+		function buildVisualOverlay(rays, results, mode, existingGroup) {
+			disposeGroup(existingGroup);
+
+			const group = new THREE.Group();
+			const box = getTargetWorldBox();
+			const diag = box.getSize(new THREE.Vector3()).length();
+			const baseRadius = Math.max(diag * 0.011, 0.015);
+
+			const isNormal = mode === "normal";
+			const color = isNormal ? 0xe8590c : 0x099268;
+
+			// Normal renders as larger wireframe octahedron cages; Optimized renders as solid core spheres inside them
+			const markerGeo = isNormal
+				? new THREE.OctahedronGeometry(baseRadius * 1.55, 0)
+				: new THREE.SphereGeometry(baseRadius * 0.8, 12, 12);
+			const markerMat = new THREE.MeshBasicMaterial({
+				color: color,
+				wireframe: isNormal
+			});
+
+			const linePositions = [];
+			let markerCount = 0;
+			let lineCount = 0;
+			const step = Math.max(1, Math.floor(results.length / MAX_VIS_MARKERS));
+
+			for (let i = 0; i < results.length; i += step) {
+				const hit = results[i];
+				if (!hit || !hit.point) continue;
+
+				if (markerCount < MAX_VIS_MARKERS) {
+					const marker = new THREE.Mesh(markerGeo, markerMat);
+					marker.position.copy(hit.point);
+					group.add(marker);
+					markerCount++;
+				}
+
+				if (lineCount < MAX_VIS_RAYS) {
+					const ray = rays[i];
+					linePositions.push(ray.origin.x, ray.origin.y, ray.origin.z);
+					linePositions.push(hit.point.x, hit.point.y, hit.point.z);
+					lineCount++;
+				}
+			}
+
+			if (linePositions.length > 0) {
+				const lineGeo = new THREE.BufferGeometry();
+				lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(linePositions, 3));
+				const lineMat = new THREE.LineBasicMaterial({
+					color: color,
+					transparent: true,
+					opacity: isNormal ? 0.35 : 0.65
+				});
+				const lines = new THREE.LineSegments(lineGeo, lineMat);
+				lines.name = "ray_lines";
+				lines.visible = chkVisRays.checked;
+				group.add(lines);
+			}
+
+			viewer.scene.scene.add(group);
+			return group;
+		}
+
+		function updateComparison() {
+			if (lastNormalMedian !== null && lastOptMedian !== null) {
+				if (Number.isFinite(lastOptMedian) && lastOptMedian > 0) {
+					const speedup = lastNormalMedian / lastOptMedian;
+					elCompSpeedup.textContent = Number.isFinite(speedup) ? speedup.toFixed(2) + "x" : "N/A";
+				} else {
+					elCompSpeedup.textContent = "N/A (< 0.001 ms)";
+				}
+
+				if (Number.isFinite(lastNormalMedian) && lastNormalMedian > 0) {
+					const improvement = ((lastNormalMedian - lastOptMedian) / lastNormalMedian) * 100;
+					elCompImprovement.textContent = Number.isFinite(improvement) ? improvement.toFixed(1) + "%" : "N/A";
+				} else {
+					elCompImprovement.textContent = "N/A";
+				}
+			} else {
+				elCompSpeedup.textContent = "-";
+				elCompImprovement.textContent = "-";
+			}
+
+			if (lastNormalResults && lastOptResults) {
+				if (lastNormalRayKey !== lastOptRayKey || lastNormalResults.length !== lastOptResults.length) {
+					elCompMaxDist.textContent = "-";
+					elCompMaxPos.textContent = "-";
+					elCompAccuracy.textContent = "Different ray sets (run both)";
+					elCompAccuracy.className = "metric-val";
+					return;
+				}
+
+				if (lastNormalStateSig !== lastOptStateSig) {
+					elCompMaxDist.textContent = "-";
+					elCompMaxPos.textContent = "-";
+					elCompAccuracy.textContent = "Cloud LOD changed (run both)";
+					elCompAccuracy.className = "metric-val";
+					return;
+				}
+
+				let existenceMismatches = 0;
+				let countMismatches = 0;
+				let maxDistDiff = 0;
+				let maxPosDiff = 0;
+				let bothHitCount = 0;
+
+				for (let i = 0; i < lastNormalResults.length; i++) {
+					const a = lastNormalResults[i];
+					const b = lastOptResults[i];
+					if ((a === null) !== (b === null)) {
+						existenceMismatches++;
+						continue;
+					}
+					if (a && b) {
+						bothHitCount++;
+						if (a.count !== b.count) {
+							countMismatches++;
+						}
+						const distDiff = Math.abs(a.distance - b.distance);
+						const posDiff = a.point.distanceTo(b.point);
+						if (distDiff > maxDistDiff) maxDistDiff = distDiff;
+						if (posDiff > maxPosDiff) maxPosDiff = posDiff;
+					}
+				}
+
+				if (bothHitCount === 0 && existenceMismatches === 0) {
+					elCompMaxDist.textContent = "N/A (0 hits)";
+					elCompMaxPos.textContent = "N/A (0 hits)";
+					elCompAccuracy.textContent = "No hits detected (0 / " + lastNormalResults.length + ")";
+					elCompAccuracy.className = "metric-val";
+					return;
+				}
+
+				elCompMaxDist.textContent = maxDistDiff === 0 ? "0" : maxDistDiff.toExponential(2);
+				elCompMaxPos.textContent = maxPosDiff === 0 ? "0" : maxPosDiff.toExponential(2);
+
+				const tol = 1e-4;
+				if (existenceMismatches > 0 || countMismatches > 0) {
+					elCompAccuracy.textContent =
+						"Mismatch (" + existenceMismatches + " hit/miss, " + countMismatches + " count)";
+					elCompAccuracy.className = "metric-val";
+				} else if (maxDistDiff <= tol && maxPosDiff <= tol) {
+					elCompAccuracy.textContent =
+						maxDistDiff === 0 && maxPosDiff === 0 ? "Exact match (bit-identical)" : "Match within 1e-4";
+					elCompAccuracy.className = "metric-val highlight";
+				} else {
+					elCompAccuracy.textContent = "Delta exceeds 1e-4";
+					elCompAccuracy.className = "metric-val";
+				}
+			}
+		}
+
+		function applyNormalRunOutput(rays, res, stateSig, rayKey) {
+			lastNormalMedian = res.medianMs;
+			lastNormalResults = res.results;
+			lastNormalStateSig = stateSig;
+			lastNormalRayKey = rayKey;
+
+			normalVisGroup = buildVisualOverlay(rays, res.results, "normal", normalVisGroup);
+			applyVisualVisibility();
+
+			elNormalTotal.textContent = res.medianMs.toFixed(2) + " ms";
+			elNormalAvg.textContent = (res.medianMs / rays.length).toFixed(4) + " ms";
+			elNormalHits.textContent = res.hitCount + " / " + rays.length;
+		}
+
+		function applyOptimizedRunOutput(rays, res, stateSig, rayKey) {
+			lastOptMedian = res.medianMs;
+			lastOptResults = res.results;
+			lastOptStateSig = stateSig;
+			lastOptRayKey = rayKey;
+
+			optVisGroup = buildVisualOverlay(rays, res.results, "optimized", optVisGroup);
+			applyVisualVisibility();
+
+			elOptTotal.textContent = res.medianMs.toFixed(2) + " ms";
+			elOptAvg.textContent = (res.medianMs / rays.length).toFixed(4) + " ms";
+			elOptHits.textContent = res.hitCount + " / " + rays.length;
+		}
+
+		btnRunBoth.addEventListener("click", () => {
+			const count = getValidatedIterations();
+			if (!count || isRunning || !isReady) return;
+
+			isRunning = true;
+			updateButtonStates();
+			setStatus("Running Both Methods (Alternating)...", "running");
+
+			setTimeout(() => {
+				try {
+					const output = withFrozenViewer(() => {
+						const stateSig = getVisibleNodesSignature();
+						const rays = getDeterministicRays(count);
+						const rayKey = cachedRayKey + ":" + count;
+
+						measureOptimizedFirstCallIfNeeded(rays);
+						warmupRaycaster(normalRaycaster, rays, WARMUP_RAYS);
+						warmupRaycaster(optimizedRaycaster, rays, WARMUP_RAYS);
+
+						const normalTimes = [];
+						const optTimes = [];
+						let normalHits = 0;
+						let optHits = 0;
+
+						// Alternate execution order across samples for fairness
+						for (let s = 0; s < SAMPLES; s++) {
+							if (s % 2 === 0) {
+								const nSample = measureSingleSample(normalRaycaster, rays);
+								const oSample = measureSingleSample(optimizedRaycaster, rays);
+								normalTimes.push(nSample.elapsedMs);
+								optTimes.push(oSample.elapsedMs);
+								normalHits = nSample.hitCount;
+								optHits = oSample.hitCount;
+							} else {
+								const oSample = measureSingleSample(optimizedRaycaster, rays);
+								const nSample = measureSingleSample(normalRaycaster, rays);
+								optTimes.push(oSample.elapsedMs);
+								normalTimes.push(nSample.elapsedMs);
+								optHits = oSample.hitCount;
+								normalHits = nSample.hitCount;
+							}
+						}
+
+						// Collect results outside timed loops
+						const normalResults = collectNormalizedResults(normalRaycaster, rays);
+						const optResults = collectNormalizedResults(optimizedRaycaster, rays);
+
+						return {
+							rays,
+							stateSig,
+							rayKey,
+							normalRes: {
+								medianMs: median(normalTimes),
+								hitCount: normalHits,
+								results: normalResults
+							},
+							optRes: {
+								medianMs: median(optTimes),
+								hitCount: optHits,
+								results: optResults
+							}
+						};
+					});
+
+					applyNormalRunOutput(output.rays, output.normalRes, output.stateSig, output.rayKey);
+					applyOptimizedRunOutput(output.rays, output.optRes, output.stateSig, output.rayKey);
+					updateComparison();
+					setStatus("Ready (" + activePointCloud.visibleNodes.length + " nodes stabilized)", "ready");
+				} catch (err) {
+					console.error(err);
+					setStatus("Error: " + err.message, "error");
+				} finally {
+					isRunning = false;
+					updateButtonStates();
+				}
+			}, 20);
+		});
+
+		btnNormal.addEventListener("click", () => {
+			const count = getValidatedIterations();
+			if (!count || isRunning || !isReady) return;
+
+			isRunning = true;
+			updateButtonStates();
+			setStatus("Running Normal Raycasting...", "running");
+
+			setTimeout(() => {
+				try {
+					const output = withFrozenViewer(() => {
+						const stateSig = getVisibleNodesSignature();
+						const rays = getDeterministicRays(count);
+						const rayKey = cachedRayKey + ":" + count;
+						const res = runSingleMethodBenchmark(normalRaycaster, rays, WARMUP_RAYS);
+						return { rays, res, stateSig, rayKey };
+					});
+
+					applyNormalRunOutput(output.rays, output.res, output.stateSig, output.rayKey);
+					updateComparison();
+					setStatus("Ready (" + activePointCloud.visibleNodes.length + " nodes stabilized)", "ready");
+				} catch (err) {
+					console.error(err);
+					setStatus("Error: " + err.message, "error");
+				} finally {
+					isRunning = false;
+					updateButtonStates();
+				}
+			}, 20);
+		});
+
+		btnOptimized.addEventListener("click", () => {
+			const count = getValidatedIterations();
+			if (!count || isRunning || !isReady) return;
+
+			isRunning = true;
+			updateButtonStates();
+			setStatus("Running Optimized Raycasting...", "running");
+
+			setTimeout(() => {
+				try {
+					const output = withFrozenViewer(() => {
+						const stateSig = getVisibleNodesSignature();
+						const rays = getDeterministicRays(count);
+						const rayKey = cachedRayKey + ":" + count;
+						measureOptimizedFirstCallIfNeeded(rays);
+						const res = runSingleMethodBenchmark(optimizedRaycaster, rays, WARMUP_RAYS);
+						return { rays, res, stateSig, rayKey };
+					});
+
+					applyOptimizedRunOutput(output.rays, output.res, output.stateSig, output.rayKey);
+					updateComparison();
+					setStatus("Ready (" + activePointCloud.visibleNodes.length + " nodes stabilized)", "ready");
+				} catch (err) {
+					console.error(err);
+					setStatus("Error: " + err.message, "error");
+				} finally {
+					isRunning = false;
+					updateButtonStates();
+				}
+			}, 20);
+		});
+
+		// Load default point cloud
+		loadCloudPreset("lion");
+	</script>
+</body>
+</html>

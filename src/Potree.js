@@ -103,6 +103,12 @@ export let framenumber = 0;
 export let numNodesLoading = 0;
 export let maxNodesLoading = 4;
 
+// Call gl.flush() after every this many points drawn while rendering point cloud nodes. 0 (the default) never
+// flushes. On macOS, Chrome's GPU process keeps about 100 to 170 bytes per point drawn in one batch of GPU work,
+// at the peak, for as long as the page is open. Flushing every 1,000,000 points cut that to about 60 bytes, with no
+// change in frame rate. On Windows (Direct3D 11) it made no difference either way.
+export let flushEvery = 0;
+
 export const debug = {};
 
 let scriptPath = "";

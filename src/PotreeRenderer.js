@@ -556,6 +556,7 @@ export class Renderer {
 		this.glTypeMapping.set(Uint16Array, this.gl.UNSIGNED_SHORT);
 
 		this.toggle = 0;
+		this.pointsSinceFlush = 0;
 	}
 
 	deleteBuffer(geometry) {
@@ -1029,6 +1030,15 @@ export class Renderer {
 
 			let numPoints = webglBuffer.numElements;
 			gl.drawArrays(gl.POINTS, 0, numPoints);
+
+			// See Potree.flushEvery: ends the batch of GPU work every so many points drawn
+			if (exports.flushEvery > 0) {
+				this.pointsSinceFlush += numPoints;
+				if (this.pointsSinceFlush >= exports.flushEvery) {
+					gl.flush();
+					this.pointsSinceFlush = 0;
+				}
+			}
 
 			i++;
 		}

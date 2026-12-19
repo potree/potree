@@ -1,0 +1,116 @@
+/* === WEBODM MÖRKT TEMA FÖR POTREE SIDEBAR === */
+:root {
+  --wodm-bg: #1e2124;
+  --wodm-panel: #282b30;
+  --wodm-hover: #36393f;
+  --wodm-border: #3a3e44;
+  --wodm-accent: #3498db;
+  --wodm-text: #e0e0e0;
+  --wodm-text-muted: #9aa0a6;
+}
+
+/* Huvudbehållare för sidopanelen */
+#potree_sidebar_container {
+  background-color: var(--wodm-bg) !important;
+  color: var(--wodm-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  font-size: 13px !important;
+  border-right: 1px solid var(--wodm-border);
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.4);
+  scrollbar-width: thin;
+  scrollbar-color: #4f545c var(--wodm-bg);
+}
+
+/* Sektioner / Dragspelsmenyer (Accordion) */
+.accordion > h3 {
+  background: var(--wodm-panel) !important;
+  color: var(--wodm-text) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--wodm-border) !important;
+  border-radius: 0 !important;
+  padding: 10px 14px !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.3px;
+  text-shadow: none !important;
+  transition: background 0.15s ease;
+}
+
+.accordion > h3:hover {
+  background: var(--wodm-hover) !important;
+}
+
+/* Innehåll under varje sektion */
+.accordion > div {
+  background: var(--wodm-bg) !important;
+  border: none !important;
+  color: var(--wodm-text) !important;
+  padding: 12px 14px !important;
+}
+
+/* Knappar (ersätter jQuery UI-knappar) */
+.ui-button, button, select {
+  background: var(--wodm-panel) !important;
+  color: var(--wodm-text) !important;
+  border: 1px solid var(--wodm-border) !important;
+  border-radius: 4px !important;
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.ui-button:hover, button:hover {
+  background: var(--wodm-hover) !important;
+  border-color: var(--wodm-accent) !important;
+}
+
+.ui-state-active {
+  background: var(--wodm-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--wodm-accent) !important;
+}
+
+/* Reglage (Sliders för punktstorlek, EDL, FOV osv.) */
+.ui-slider {
+  background: #141618 !important;
+  border: 1px solid var(--wodm-border) !important;
+  border-radius: 10px !important;
+  height: 6px !important;
+  margin: 8px 0 !important;
+}
+
+.ui-slider-range {
+  background: var(--wodm-accent) !important;
+  border-radius: 10px !important;
+}
+
+.ui-slider-handle {
+  background: #ffffff !important;
+  border: 2px solid var(--wodm-accent) !important;
+  border-radius: 50% !important;
+  width: 14px !important;
+  height: 14px !important;
+  top: -5px !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+
+/* Verktygsikoner (Mätverktyg, Clipping, Kamera) */
+#potree_toolbar, .potree_toolbar_label {
+  color: var(--wodm-text) !important;
+}
+
+.potree_menu_toggle {
+  background: var(--wodm-panel) !important;
+  border-radius: 4px;
+  padding: 6px !important;
+  border: 1px solid var(--wodm-border);
+}
+
+/* Dölj Potrees standardlogga och onödiga länkar om du vill ha ett rent UI */
+#potree_branding {
+  display: none !important;
+}
+

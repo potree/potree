@@ -21,6 +21,7 @@ let paths = {
 	],
 	html: [
 		"src/viewer/potree.css",
+		"src/viewer/webodm-theme.css",
 		"src/viewer/sidebar.html",
 		"src/viewer/profile.html"
 	],
